@@ -34,9 +34,9 @@ jobs:
     env:
       SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -80,6 +80,21 @@ jobs:
           projectId: ${{ env.PROJECT_ID }}
           channelId: live
 
-      - name: الرابط
-        if: steps.live.outcome == 'success' || steps.preview.outcome == 'success'
-        run: echo "::notice title=الموقع::${{ steps.live.outputs.details_url || steps.preview.outputs.details_url }}"
+      # يقرا الموقع المنشور نفسه: الصفحة فيها التنسيق المختوم، وسياسة الأمان والخبء زي ما في firebase.json
+      - name: الفحص
+        if: steps.live.outcome == 'success'
+        run: |
+          url="https://${PROJECT_ID}.web.app"
+          page=$(curl -fsS "$url/")
+          css=$(printf '%s' "$page" | grep -o '/style.css?v=[a-f0-9]*' | head -1 || true)
+          if [ -z "$css" ]; then
+            echo "::error title=الفحص::الصفحة المنشورة ما فيها رابط التنسيق المختوم"
+            exit 1
+          fi
+          hp=$(curl -fsSI "$url/" | tr -d '\r')
+          hc=$(curl -fsSI "$url$css" | tr -d '\r')
+          csp=$(printf '%s\n' "$hp" | grep -ci '^content-security-policy:' || true)
+          ccp=$(printf '%s\n' "$hp" | grep -i '^cache-control:' | head -1 | cut -d' ' -f2- || true)
+          ccc=$(printf '%s\n' "$hc" | grep -i '^cache-control:' | head -1 | cut -d' ' -f2- || true)
+          [ "${csp:-0}" -gt 0 ] && sec=موجودة || sec=ناقصة
+          echo "::notice title=الموقع::$url · سياسة الأمان: $sec · خبء الصفحة: ${ccp:-؟} · خبء التنسيق: ${ccc:-؟}"
