@@ -49,7 +49,9 @@
 @media (min-width: 1000px) { :root { --pad: 40px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* the page's own colour outside the body is the hero's charcoal: where a browser still paints a bar under the page
+   from it (Chrome's "chin" when it doesn't draw edge to edge), the bar is dark like the hero and the top toolbar */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--scan); }
 body {
   margin: 0;
   background: var(--cream);
@@ -118,6 +120,7 @@ a { color: inherit; }
   --w: 300px;
   --bez: 10px;
   --k: 0.717949;
+  position: relative;
   width: var(--w);
   padding: var(--bez);
   border-radius: calc(var(--w) * 0.147);
@@ -142,6 +145,16 @@ a { color: inherit; }
      like the bezel, not a thin light line (the screen paints its own background, .scr) */
   background: #0E0F12;
 }
+/* and the bezel drawn once more over the screen, reaching 1.5px past the screen's edge: that edge, where two layers
+   meet and a renderer can leave a hairline, ends up under solid bezel; what shows is one clean edge, bezel on screen */
+.phone::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: calc(var(--bez) + 1.5px) solid #0E0F12;
+  pointer-events: none;
+}
 
 /* ---------------------------------------------------------------- 1 · hero */
 .hero {
@@ -158,18 +171,18 @@ a { color: inherit; }
 .brand__name { font-family: var(--display); font-size: 32px; line-height: 1; padding-top: 6px; }
 /* «بيشتغل من غير نت»: a solid white pill, dark text - read at a glance on the charcoal */
 .pill {
-  height: 42px;
-  padding: 0 16px;
-  border-radius: 21px;
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 23px;
   background: #fff;
   color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 700;
 }
-.pill svg { width: 20px; height: 20px; }
+.pill svg { width: 22px; height: 22px; }
 .hero__row { margin-top: 28px; display: flex; flex-direction: column; gap: 40px; }
 .hero__text h1 { font-family: var(--display); font-weight: 400; font-size: clamp(64px, 10vw, 132px); line-height: 1.15; }
 .hero__lead { margin-top: 18px; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.5; font-weight: 600; color: var(--sun); text-wrap: pretty; }
