@@ -64,7 +64,15 @@ svg { display: block; flex: none; }
 a { color: inherit; }
 :focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 
-.wrap { width: 100%; max-width: 1160px; margin-inline: auto; padding-inline: var(--pad); }
+/* the page runs edge to edge (viewport-fit=cover: Chrome on Android draws it under the gesture bar instead of a
+   cream "chin" there); the safe-area insets keep text clear of the gesture bar and of a notch held sideways */
+.wrap {
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding-left: max(var(--pad), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--pad), env(safe-area-inset-right, 0px));
+}
 
 /* ---------------------------------------------------------------- shared pieces */
 .stk {
@@ -146,17 +154,20 @@ a { color: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; min-height: 44px; color: #fff; text-decoration: none; }
 .brand svg { border-radius: 10px; }
 .brand__name { font-family: var(--display); font-size: 32px; line-height: 1; padding-top: 6px; }
+/* «بيشتغل من غير نت»: a solid white pill, dark text - read at a glance on the charcoal */
 .pill {
-  height: 40px;
-  padding: 0 14px;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.12);
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 21px;
+  background: #fff;
+  color: var(--ink);
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
 }
+.pill svg { width: 20px; height: 20px; }
 .hero__row { margin-top: 28px; display: flex; flex-direction: column; gap: 40px; }
 .hero__text h1 { font-family: var(--display); font-weight: 400; font-size: clamp(64px, 10vw, 132px); line-height: 1.15; }
 .hero__lead { margin-top: 18px; font-size: clamp(20px, 2.2vw, 28px); line-height: 1.5; font-weight: 600; color: var(--sun); text-wrap: pretty; }
@@ -282,7 +293,7 @@ a { color: inherit; }
   background: var(--green);
   color: #fff;
   border-radius: 32px 32px 0 0;
-  padding: 40px var(--pad) 28px;
+  padding: 40px max(var(--pad), env(safe-area-inset-right, 0px)) calc(28px + env(safe-area-inset-bottom, 0px)) max(var(--pad), env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
   align-items: center;
