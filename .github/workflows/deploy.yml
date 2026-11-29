@@ -1,0 +1,85 @@
+name: Deploy site
+
+# ══════════════════════════════════════════════════════════════════════════
+# موقع تاجر على Firebase Hosting.
+#   طلب دمج (PR) ← نسخة معاينة، رابطها بيجي تعليق في الطلب (بتنتهي بعد 7 أيام)
+#   main         ← الموقع الحقيقي https://<المشروع>.web.app
+#
+# ⚠️ مرّة واحدة — سر FIREBASE_SERVICE_ACCOUNT:
+#   Firebase console ← ⚙ Project settings ← Service accounts ←
+#   Generate new private key ← انسخ نص الملف كله ←
+#   GitHub ← Settings ← Secrets and variables ← Actions ← New repository secret.
+#   اسم المشروع بيتقري من السر نفسه (project_id)، فما محتاج تكتبه في أي ملف.
+# ══════════════════════════════════════════════════════════════════════════
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write        # action-hosting-deploy بيكتب نتيجة النشر
+  pull-requests: write # وبيكتب رابط المعاينة في الطلب
+
+concurrency:
+  group: deploy-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: المشروع
+        if: env.SA != ''
+        run: |
+          id=$(node -e 'process.stdout.write(String(JSON.parse(process.env.SA).project_id || ""))')
+          if [ -z "$id" ]; then
+            echo "::error title=السر::FIREBASE_SERVICE_ACCOUNT ما فيه project_id، انسخ نص ملف المفتاح كله"
+            exit 1
+          fi
+          echo "PROJECT_ID=$id" >> "$GITHUB_ENV"
+
+      - name: البناء
+        run: |
+          out=$(node scripts/build.mjs)
+          echo "$out"
+          echo "::notice title=البناء::$out"
+
+      - name: لسه ما في سر
+        if: env.SA == ''
+        run: echo "::warning title=ما اتنشر::أضف سر FIREBASE_SERVICE_ACCOUNT في إعدادات المستودع، وبعدها شغّل الـ workflow تاني (Run workflow)."
+
+      - name: معاينة الطلب
+        id: preview
+        if: env.SA != '' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ env.PROJECT_ID }}
+          expires: 7d
+
+      - name: النشر
+        id: live
+        if: env.SA != '' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ env.PROJECT_ID }}
+          channelId: live
+
+      - name: الرابط
+        if: steps.live.outcome == 'success' || steps.preview.outcome == 'success'
+        run: echo "::notice title=الموقع::${{ steps.live.outputs.details_url || steps.preview.outputs.details_url }}"
