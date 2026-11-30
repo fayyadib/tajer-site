@@ -79,19 +79,27 @@ const withFontV = (text) =>
 const css = withFontV(readFileSync(join(src, 'style.css'), 'utf8'));
 writeFileSync(join(out, 'style.css'), css);
 
-let html = withFontV(readFileSync(join(src, 'index.html'), 'utf8'));
-if (!html.includes('href="/style.css"')) fail('index.html لازم يربط /style.css');
-html = html.replace('href="/style.css"', () => `href="/style.css?v=${hash(css)}"`);
-html = siteUrl
-  ? html.replaceAll('{{siteUrl}}', () => esc(siteUrl))
-  : html.split('\n').filter((line) => !line.includes('{{siteUrl}}')).join('\n'); // no address yet: no canonical / preview tags
-html = html
-  .replace('<!--cta-->', () => cta)
-  .replace('<!--cta-end-->', () => cta)
-  .replaceAll('<!--cta-note-->', () => note)
-  .replace('<!--whatsapp-->', () => waButton);
-const left = html.match(/\{\{[^}]*\}\}|<!--(cta|whatsapp)[^>]*-->/);
-if (left) fail(`فضلت علامة ما اتملت في index.html: ${left[0]}`);
-writeFileSync(join(out, 'index.html'), html);
+// the privacy page's contact line, once there is a WhatsApp number
+const contact = waHref ? `<section><h2>التواصل</h2><p><a href="${esc(waHref)}">راسلنا في واتساب</a></p></section>` : '';
 
-console.log(`زر التنزيل: ${mode} · واتساب: ${whatsapp ? 'موجود' : 'لسه'} · الرابط: ${siteUrl || 'لسه'}`);
+// every page in src/ (index.html, privacy.html…) through the same steps; a marker a page doesn't have is skipped
+const pages = readdirSync(src).filter((f) => f.endsWith('.html'));
+for (const page of pages) {
+  let html = withFontV(readFileSync(join(src, page), 'utf8'));
+  if (!html.includes('href="/style.css"')) fail(`${page} لازم يربط /style.css`);
+  html = html.replace('href="/style.css"', () => `href="/style.css?v=${hash(css)}"`);
+  html = siteUrl
+    ? html.replaceAll('{{siteUrl}}', () => esc(siteUrl))
+    : html.split('\n').filter((line) => !line.includes('{{siteUrl}}')).join('\n'); // no address yet: no canonical / preview tags
+  html = html
+    .replace('<!--cta-->', () => cta)
+    .replace('<!--cta-end-->', () => cta)
+    .replaceAll('<!--cta-note-->', () => note)
+    .replace('<!--whatsapp-->', () => waButton)
+    .replace('<!--contact-->', () => contact);
+  const left = html.match(/\{\{[^}]*\}\}|<!--(cta|whatsapp|contact)[^>]*-->/);
+  if (left) fail(`فضلت علامة ما اتملت في ${page}: ${left[0]}`);
+  writeFileSync(join(out, page), html);
+}
+
+console.log(`الصفحات: ${pages.length} · زر التنزيل: ${mode} · واتساب: ${whatsapp ? 'موجود' : 'لسه'} · الرابط: ${siteUrl || 'لسه'}`);
