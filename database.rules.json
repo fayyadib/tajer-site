@@ -1,0 +1,45 @@
+{
+  "rules": {
+
+    // ══════════════════════════════════════════════════════════════
+    // Realtime Database rules for Tajer (project tajer-sd). This file is the source, not the console:
+    // the "Firebase rules" workflow compares it with what is live on a pull request, and deploys it from main.
+    //
+    // Nothing can be read or written unless a rule below says so.
+    // ══════════════════════════════════════════════════════════════
+    ".read": false,
+    ".write": false,
+
+    // ══════════════════════════════════════════════════════════════
+    // backups/<uid> — a shop's backup, sealed on the phone. The key is on the phone and in the owner's own Google
+    // Drive (hidden app folder), never here: what is stored is ciphertext nobody else can open, us included.
+    //
+    // · Only its owner, signed in with Google (no other sign-in counts, even if one is turned on by mistake).
+    // · Two slots, a and b, and `current` naming the newest: a new backup goes into the other slot and `current`
+    //   moves in the same update, so the last good backup is never overwritten by the next one.
+    // · A slot is written whole: the sealed text, its key's id, the format, the row counts, the server's time.
+    //   The time comes from the server (`now`), and a slot is written at most every 30 seconds.
+    // · Deleting is allowed (validation doesn't run on a delete): «امسح نسختي من قوقل» removes the whole node.
+    // ══════════════════════════════════════════════════════════════
+    "backups": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        "current": { ".validate": "newData.isString() && (newData.val() === 'a' || newData.val() === 'b')" },
+        "$slot": {
+          ".validate": "($slot === 'a' || $slot === 'b') && newData.hasChildren(['v', 'kid', 'data', 'savedAt']) && (data.child('savedAt').exists() == false || now - data.child('savedAt').val() > 30000)",
+          "v":       { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() < 100" },
+          "kid":     { ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{8}$/)" },
+          "data":    { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8000000" },
+          "counts": {
+            "$table": { ".validate": "$table.length <= 40 && newData.isNumber() && newData.val() >= 0" }
+          },
+          "device":  { ".validate": "newData.isString() && newData.val().length <= 64" },
+          "savedAt": { ".validate": "newData.val() === now" },
+          "$other":  { ".validate": false }
+        }
+      }
+    }
+
+  }
+}

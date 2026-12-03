@@ -1,0 +1,50 @@
+name: Firebase rules
+
+# ══════════════════════════════════════════════════════════════════════════
+# قواعد Realtime Database من المستودع: database.rules.json هو المصدر، ما الكونسول.
+#   طلب دمج بيغيّر القواعد ← بيفحصها وبيقارنها بالمنشورة، في ملخّص التشغيلة
+#   main                   ← بينشرها، وبيقراها تاني يتأكد إنها اتنشرت زي ما هي
+#   Run workflow           ← بينشر النسخة اللي في main
+# بيستعمل نفس سر FIREBASE_SERVICE_ACCOUNT حق نشر الموقع.
+# ⚠️ القاعدة بتتنشر قبل ما يندمج كود التطبيق اللي محتاجها.
+# ══════════════════════════════════════════════════════════════════════════
+
+on:
+  pull_request:
+    paths:
+      - 'database.rules.json'
+      - '.github/scripts/firebase-rules.mjs'
+      - '.github/workflows/firebase-rules.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'database.rules.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firebase-rules
+  cancel-in-progress: false
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: الفحص والمقارنة
+        if: github.event_name == 'pull_request'
+        run: node .github/scripts/firebase-rules.mjs diff
+
+      - name: النشر
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: node .github/scripts/firebase-rules.mjs deploy

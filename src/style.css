@@ -443,3 +443,19 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .cta:active { transform: none; }
 }
+
+/* ---------------------------------------------------------------- the privacy page (privacy.html) */
+.doc-hero { background: var(--scan); color: #fff; border-radius: 0 0 32px 32px; padding: 22px 0 40px; }
+.doc-hero h1 { margin-top: 28px; font-family: var(--display); font-weight: 400; font-size: clamp(44px, 7vw, 72px); line-height: 1.2; }
+.doc-hero__date { margin-top: 6px; font-size: 14px; color: rgba(255, 255, 255, 0.72); }
+.doc { max-width: 760px; padding-top: 32px; display: flex; flex-direction: column; gap: 12px; }
+.doc section { background: #fff; border-radius: 24px; padding: 20px 22px; box-shadow: var(--card); }
+.doc h2 { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.4; }
+.doc p { margin-top: 6px; font-size: 16px; line-height: 1.85; }
+.doc a { color: var(--green-text); font-weight: 700; }
+.foot a { color: inherit; }
+.end--doc { margin-top: 40px; padding-top: 28px; }
+@media (min-width: 1000px) {
+  .doc-hero { border-radius: 0 0 56px 56px; }
+  .end--doc { margin-top: 56px; padding-top: 32px; }
+}
